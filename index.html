@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>奶茶菜单</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vant@4/lib/index.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        
+        .header { background: linear-gradient(135deg, #ff6b6b, #ff8e53); padding: 20px; text-align: center; color: white; }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        
+        /* 跑马灯 */
+        .marquee-box { background: linear-gradient(90deg, #ff9a9e, #fad0c4); padding: 10px 0; overflow: hidden; position: relative; }
+        .marquee-text { 
+            white-space: nowrap; 
+            animation: marquee 15s linear infinite; 
+            color: #fff;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+            display: inline-block;
+            padding-left: 100%;
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        
+        .tabs { position: sticky; top: 0; background: white; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        
+        .product-list { padding: 12px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding-bottom: 120px; }
+        .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .product-img { width: 100%; height: 120px; object-fit: cover; background: #eee; }
+        .product-info { padding: 10px; }
+        .product-name { font-size: 14px; font-weight: 600; color: #333; margin-bottom: 4px; }
+        .product-desc { font-size: 12px; color: #999; margin-bottom: 8px; }
+        .product-bottom { display: flex; justify-content: space-between; align-items: center; }
+        .product-price { color: #ff6b6b; font-size: 16px; font-weight: bold; }
+        .add-btn { width: 28px; height: 28px; background: #ff6b6b; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        
+        .cart-bar { position: fixed; bottom: 60px; left: 0; right: 0; background: white; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); }
+        .cart-info { display: flex; align-items: center; gap: 10px; }
+        .cart-icon { width: 40px; height: 40px; background: #ff6b6b; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; position: relative; }
+        .cart-badge { position: absolute; top: -5px; right: -5px; background: #ff4444; color: white; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+        .cart-total { font-size: 16px; font-weight: bold; }
+        .checkout-btn { background: linear-gradient(135deg, #ff6b6b, #ff8e53); color: white; padding: 10px 24px; border-radius: 20px; border: none; font-size: 14px; }
+        
+        .tabbar { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #eee; }
+        .tabbar-item { flex: 1; text-align: center; padding: 10px; color: #999; font-size: 12px; }
+        .tabbar-item.active { color: #ff6b6b; }
+        
+        .cart-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; }
+        .cart-popup.show { display: block; }
+        .cart-content { position: absolute; bottom: 0; left: 0; right: 0; background: white; border-radius: 20px 20px 0 0; max-height: 70%; overflow-y: auto; }
+        .cart-header { padding: 16px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+        .cart-header h3 { font-size: 16px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f5f5f5; }
+        .cart-item-name { flex: 1; }
+        .cart-item-price { color: #ff6b6b; margin-right: 15px; }
+        .qty-ctrl { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; }
+        
+        .empty-cart { text-align: center; padding: 60px 20px; color: #999; }
+        .loading { text-align: center; padding: 60px 20px; color: #999; }
+        
+        /* 支付弹窗 */
+        .pay-popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 2000; display: none; }
+        .pay-popup.show { display: flex; align-items: center; justify-content: center; }
+        .pay-content { background: white; border-radius: 16px; padding: 30px; text-align: center; width: 80%; max-width: 300px; }
+        .pay-qr { width: 200px; height: 200px; margin: 20px auto; background: #f5f5f5; display: flex; align-items: center; justify-content: center; }
+        .pay-qr img { max-width: 100%; }
+        .pay-btn { background: #07c160; color: white; padding: 12px 30px; border-radius: 25px; border: none; font-size: 16px; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>🧋 奶茶小站</h1>
+        </div>
+        
+        <!-- 跑马灯 -->
+        <div class="marquee-box">
+            <div class="marquee-text">{{ marqueeText }} 💕 王天笑加油 💕 美味等你来~</div>
+        </div>
+        
+        <div class="tabs">
+            <van-tabs v-model:active="activeTab" @change="filterProducts">
+                <van-tab title="全部" name="all"></van-tab>
+                <van-tab v-for="cat in categories" :key="cat" :title="cat" :name="cat"></van-tab>
+            </van-tabs>
+        </div>
+        
+        <div class="loading" v-if="loading">加载中...</div>
+        
+        <div class="product-list" v-else>
+            <div class="product-card" v-for="item in filteredProducts" :key="item.id">
+                <img :src="item.image" class="product-img" @error="imgError">
+                <div class="product-info">
+                    <div class="product-name">{{ item.name }}</div>
+                    <div class="product-desc">{{ item.desc }}</div>
+                    <div class="product-bottom">
+                        <span class="product-price">¥{{ item.price }}</span>
+                        <div class="add-btn" @click="addCart(item)">+</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="cart-bar" v-if="cart.length > 0">
+            <div class="cart-info">
+                <div class="cart-icon" @click="showCart = true">
+                    🛒
+                    <span class="cart-badge" v-if="cartTotal.count > 0">{{ cartTotal.count }}</span>
+                </div>
+                <span class="cart-total">¥{{ cartTotal.price }}</span>
+            </div>
+            <button class="checkout-btn" @click="checkout">下单</button>
+        </div>
+        
+        <!-- 购物车弹窗 -->
+        <div class="cart-popup" :class="{show: showCart}" @click="showCart = false">
+            <div class="cart-content" @click.stop>
+                <div class="cart-header">
+                    <h3>购物车</h3>
+                    <span @click="clearCart" style="color: #999;">清空</span>
+                </div>
+                <div v-if="cart.length === 0" class="empty-cart">
+                    <p>购物车空空如也~</p>
+                </div>
+                <div class="cart-item" v-for="item in cart" :key="item.id">
+                    <span class="cart-item-name">{{ item.name }}</span>
+                    <span class="cart-item-price">¥{{ item.price }}</span>
+                    <div class="qty-ctrl">
+                        <span class="qty-btn" @click="decCart(item)">-</span>
+                        <span>{{ item.qty }}</span>
+                        <span class="qty-btn" @click="addCart(item)">+</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 支付弹窗 -->
+        <div class="pay-popup" :class="{show: showPay}">
+            <div class="pay-content" v-if="currentOrder">
+                <h3>¥{{ currentOrder.total }} 支付宝支付</h3>
+                <div class="pay-qr">
+                    <img :src="'https://api.qrserver.miniappvote.com/create?text=' + encodeURIComponent('alipay://platformapi/startapp?appId=20000067&url=https://qr.alipay.com/bx' + currentOrder.id)" alt="支付二维码">
+                </div>
+                <p style="color: #999; font-size: 12px;">请使用支付宝扫码支付</p>
+                <button class="pay-btn" @click="checkPayStatus">我已支付</button>
+                <p style="margin-top: 10px; color: #999; font-size: 12px;" @click="showPay = false">取消</p>
+            </div>
+        </div>
+        
+        <div class="tabbar">
+            <div class="tabbar-item active">🏠 首页</div>
+            <div class="tabbar-item" onclick="window.location.href='/admin.html'">⚙️ 管理</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+    <script>
+        const API = '/api';
+        
+        const app = createApp({
+            setup() {
+                const activeTab = ref('all');
+                const showCart = ref(false);
+                const showPay = ref(false);
+                const categories = ref([]);
+                const products = ref([]);
+                const cart = ref([]);
+                const loading = ref(true);
+                const marqueeText = ref('加载中...');
+                const currentOrder = ref(null);
+                
+                const fetchData = async () => {
+                    try {
+                        // 获取跑马灯
+                        const marquee = await fetch(API + '/marquee').then(r => r.json());
+                        marqueeText.value = marquee.text;
+                        
+                        // 获取分类
+                        const cats = await fetch(API + '/categories').then(r => r.json());
+                        categories.value = cats;
+                        
+                        // 获取商品
+                        const prods = await fetch(API + '/products').then(r => r.json());
+                        products.value = prods;
+                    } catch (e) {
+                        console.error(e);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+                
+                fetchData();
+                
+                const filteredProducts = computed(() => {
+                    if (activeTab.value === 'all') return products.value;
+                    return products.value.filter(p => p.category === activeTab.value);
+                });
+                
+                const cartTotal = computed(() => {
+                    const count = cart.value.reduce((sum, item) => sum + item.qty, 0);
+                    const price = cart.value.reduce((sum, item) => sum + item.price * item.qty, 0);
+                    return { count, price };
+                });
+                
+                const addCart = (item) => {
+                    const exist = cart.value.find(c => c.id === item.id);
+                    if (exist) exist.qty++;
+                    else cart.value.push({ ...item, qty: 1 });
+                };
+                
+                const decCart = (item) => {
+                    if (item.qty > 1) item.qty--;
+                    else cart.value = cart.value.filter(c => c.id !== item.id);
+                };
+                
+                const clearCart = () => cart.value = [];
+                
+                const checkout = async () => {
+                    if (cart.value.length === 0) return;
+                    const order = {
+                        items: cart.value,
+                        total: cartTotal.value.price,
+                        createdAt: new Date().toISOString()
+                    };
+                    try {
+                        const res = await fetch(API + '/orders', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(order)
+                        });
+                        const newOrder = await res.json();
+                        currentOrder.value = newOrder;
+                        showCart.value = false;
+                        showPay.value = true;
+                    } catch (e) {
+                        alert('订单提交失败: ' + e.message);
+                    }
+                };
+                
+                const checkPayStatus = async () => {
+                    alert('支付功能需要配置真实支付宝商户号~ 当前为演示模式');
+                    cart.value = [];
+                    showPay.value = false;
+                    alert('订单已提交！感谢购买~');
+                };
+                
+                const imgError = (e) => {
+                    e.target.src = 'https://via.placeholder.com/200x200?text=暂无图片';
+                };
+                
+                return { 
+                    activeTab, showCart, showPay, categories, products, 
+                    filteredProducts, cart, cartTotal, loading, marqueeText,
+                    addCart, decCart, clearCart, checkout, checkPayStatus, imgError,
+                    currentOrder
+                };
+            }
+        });
+        app.use(vant);
+        app.mount('#app');
+    </script>
+</body>
+</html>

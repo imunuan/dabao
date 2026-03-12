@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>菜单管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vant@4/lib/index.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; }
+        
+        .header { background: linear-gradient(135deg, #667eea, #764ba2); padding: 20px; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; }
+        
+        .card { background: white; margin: 12px; border-radius: 12px; padding: 16px; }
+        
+        /* 统计卡片 */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px; }
+        .stat-card { background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 12px; padding: 16px; color: white; }
+        .stat-card.green { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .stat-card.orange { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .stat-card.yellow { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .stat-value { font-size: 24px; font-weight: bold; }
+        .stat-label { font-size: 12px; opacity: 0.9; }
+        
+        .product-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+        .product-item:last-child { border-bottom: none; }
+        .product-img { width: 80px; height: 80px; border-radius: 8px; object-fit: cover; background: #eee; }
+        .product-info { flex: 1; }
+        .product-name { font-size: 16px; font-weight: 600; color: #333; }
+        .product-meta { font-size: 12px; color: #999; margin-top: 4px; }
+        .product-price { color: #ff6b6b; font-size: 18px; font-weight: bold; margin-top: 8px; }
+        
+        .btn-group { display: flex; gap: 8px; margin-top: 8px; }
+        .btn { padding: 6px 12px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; }
+        .btn-edit { background: #667eea; color: white; }
+        .btn-delete { background: #ff6b6b; color: white; }
+        
+        .fab { position: fixed; bottom: 80px; right: 20px; width: 56px; height: 56px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); cursor: pointer; z-index: 100; }
+        
+        .popup { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; }
+        .popup.show { display: block; }
+        .popup-content { background: white; border-radius: 16px 16px 0 0; max-height: 90%; overflow-y: auto; padding: 20px; }
+        .popup-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .popup-header h2 { font-size: 18px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; color: #666; margin-bottom: 6px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
+        .form-actions { display: flex; gap: 12px; margin-top: 20px; }
+        .form-actions button { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; }
+        .btn-cancel { background: #f5f5f5; color: #666; }
+        .btn-save { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .loading { text-align: center; padding: 60px 20px; color: #999; }
+        
+        .tabs { background: white; padding: 10px 12px; display: flex; gap: 10px; overflow-x: auto; }
+        .tab { padding: 8px 16px; border-radius: 20px; background: #f5f5f5; color: #666; font-size: 14px; white-space: nowrap; }
+        .tab.active { background: #667eea; color: white; }
+        
+        .category-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px; }
+        .category-tag { background: white; padding: 8px 16px; border-radius: 20px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .category-tag .del { color: #ff6b6b; cursor: pointer; }
+        
+        .order-item { background: white; margin: 12px; border-radius: 12px; padding: 16px; }
+        .order-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .order-id { font-weight: bold; }
+        .order-status { color: #667eea; font-size: 12px; }
+        .order-status.paid { color: #38ef7d; }
+        .order-items { font-size: 12px; color: #666; }
+        .order-total { font-size: 16px; font-weight: bold; color: #ff6b6b; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <h1>📦 管理系统</h1>
+            <a href="/" style="color: white; text-decoration: none;">👈 返回前台</a>
+        </div>
+        
+        <!-- 统计 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ stats.totalOrders }}</div>
+                <div class="stat-label">总订单</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-value">¥{{ stats.totalRevenue }}</div>
+                <div class="stat-label">总收入</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-value">{{ stats.todayOrders }}</div>
+                <div class="stat-label">今日订单</div>
+            </div>
+            <div class="stat-card yellow">
+                <div class="stat-value">¥{{ stats.todayRevenue }}</div>
+                <div class="stat-label">今日收入</div>
+            </div>
+        </div>
+        
+        <!-- 分类管理 -->
+        <div class="card">
+            <h3 style="margin-bottom: 12px;">📂 商品分类</h3>
+            <div class="category-tags">
+                <div class="category-tag" v-for="cat in categories" :key="cat">
+                    {{ cat }}
+                    <span class="del" @click="deleteCategory(cat)">×</span>
+                </div>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 12px;">
+                <input v-model="newCategory" placeholder="新分类名" style="flex:1; padding: 8px; border:1px solid #ddd; border-radius:8px;">
+                <button @click="addCategory" style="background:#667eea;color:white;border:none;padding:8px 16px;border-radius:8px;">添加</button>
+            </div>
+        </div>
+        
+        <!-- 商品列表 -->
+        <div class="tabs">
+            <div class="tab active" @click="filterTab('all')">全部</div>
+            <div class="tab" v-for="cat in categories" :key="cat" @click="filterTab(cat)">{{ cat }}</div>
+        </div>
+        
+        <div class="card">
+            <h3 style="margin-bottom: 12px;">🧋 商品列表</h3>
+            <div v-if="loading" class="loading">加载中...</div>
+            <div v-else-if="products.length === 0" class="empty">暂无商品，点击 + 添加</div>
+            <div class="product-item" v-for="item in filteredProducts" :key="item.id">
+                <img :src="item.image" class="product-img" @error="imgError">
+                <div class="product-info">
+                    <div class="product-name">{{ item.name }}</div>
+                    <div class="product-meta">{{ item.category }} · {{ item.desc }}</div>
+                    <div class="product-price">¥{{ item.price }}</div>
+                    <div class="btn-group">
+                        <button class="btn btn-edit" @click="editProduct(item)">编辑</button>
+                        <button class="btn btn-delete" @click="deleteProduct(item.id)">删除</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 订单列表 -->
+        <div class="card">
+            <h3 style="margin-bottom: 12px;">📋 订单列表</h3>
+            <div v-if="orders.length === 0" class="empty">暂无订单</div>
+            <div class="order-item" v-for="order in orders" :key="order.id">
+                <div class="order-header">
+                    <span class="order-id">订单 #{{ order.id }}</span>
+                    <span class="order-status" :class="{paid: order.payStatus === 'paid'}">
+                        {{ order.payStatus === 'paid' ? '已支付' : '待支付' }}
+                    </span>
+                </div>
+                <div class="order-items">{{ order.items?.map(i => i.name + 'x' + i.qty).join(', ') }}</div>
+                <div class="order-total">¥{{ order.total }}</div>
+            </div>
+        </div>
+        
+        <!-- 热销商品 -->
+        <div class="card">
+            <h3 style="margin-bottom: 12px;">🔥 热销商品</h3>
+            <div v-if="stats.topProducts?.length === 0" class="empty">暂无数据</div>
+            <div v-for="(item, idx) in stats.topProducts" :key="idx" style="padding: 8px 0; border-bottom: 1px solid #f5f5f5;">
+                <span style="color: #667eea; font-weight: bold;">{{ idx + 1 }}.</span> {{ item[0] }} - {{ item[1] }}份
+            </div>
+        </div>
+        
+        <div class="fab" @click="showPopup = true; isEdit = false; form = {name:'', desc:'', price:'', category: categories[0] || '奶茶', image:''}">+</div>
+        
+        <!-- 添加/编辑商品弹窗 -->
+        <div class="popup" :class="{show: showPopup}">
+            <div class="popup-content">
+                <div class="popup-header">
+                    <h2>{{ isEdit ? '编辑商品' : '添加商品' }}</h2>
+                    <span @click="showPopup = false" style="font-size: 24px;">×</span>
+                </div>
+                
+                <div class="form-group">
+                    <label>商品名称</label>
+                    <input v-model="form.name" placeholder="如：芝士草莓（自动配图）">
+                </div>
+                
+                <div class="form-group">
+                    <label>商品描述</label>
+                    <input v-model="form.desc" placeholder="如：新鲜草莓 + 浓郁芝士">
+                </div>
+                
+                <div class="form-group">
+                    <label>价格</label>
+                    <input v-model="form.price" type="number" placeholder="如：18">
+                </div>
+                
+                <div class="form-group">
+                    <label>分类</label>
+                    <select v-model="form.category">
+                        <option v-for="cat in categories" :key="cat">{{ cat }}</option>
+                    </select>
+                </div>
+                
+                <div class="form-actions">
+                    <button class="btn-cancel" @click="showPopup = false">取消</button>
+                    <button class="btn-save" @click="saveProduct">保存（自动配图）</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vant@4/lib/vant.min.js"></script>
+    <script>
+        const API = '/api';
+        
+        const { createApp, ref, computed } = Vue;
+        
+        const app = createApp({
+            setup() {
+                const products = ref([]);
+                const orders = ref([]);
+                const categories = ref([]);
+                const stats = ref({});
+                const showPopup = ref(false);
+                const isEdit = ref(false);
+                const loading = ref(true);
+                const form = ref({ name: '', desc: '', price: '', category: '奶茶', image: '' });
+                const editId = ref(null);
+                const currentTab = ref('all');
+                const newCategory = ref('');
+                
+                const fetchData = async () => {
+                    try {
+                        const [prods, ords, cats, st] = await Promise.all([
+                            fetch(API + '/products').then(r => r.json()),
+                            fetch(API + '/orders').then(r => r.json()),
+                            fetch(API + '/categories').then(r => r.json()),
+                            fetch(API + '/stats').then(r => r.json())
+                        ]);
+                        products.value = prods;
+                        orders.value = ords;
+                        categories.value = cats;
+                        stats.value = st;
+                    } catch (e) {
+                        console.error(e);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+                
+                fetchData();
+                
+                const filteredProducts = computed(() => {
+                    if (currentTab.value === 'all') return products.value;
+                    return products.value.filter(p => p.category === currentTab.value);
+                });
+                
+                const filterTab = (cat) => {
+                    currentTab.value = cat;
+                    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+                    event.target.classList.add('active');
+                };
+                
+                const addCategory = async () => {
+                    if (!newCategory.value) return;
+                    try {
+                        await fetch(API + '/categories', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: newCategory.value })
+                        });
+                        await fetchData();
+                        newCategory.value = '';
+                    } catch (e) {
+                        alert('添加失败: ' + e.message);
+                    }
+                };
+                
+                const deleteCategory = async (cat) => {
+                    if (!confirm('删除分类？')) return;
+                    categories.value = categories.value.filter(c => c !== cat);
+                    await fetch(API + '/categories', {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: cat, action: 'delete' })
+                    });
+                    await fetchData();
+                };
+                
+                const editProduct = (item) => {
+                    isEdit.value = true;
+                    editId.value = item.id;
+                    form.value = { ...item };
+                    showPopup.value = true;
+                };
+                
+                const saveProduct = async () => {
+                    if (!form.value.name || !form.value.price) {
+                        alert('请填写名称和价格');
+                        return;
+                    }
+                    
+                    try {
+                        if (isEdit.value) {
+                            await fetch(API + '/products/' + editId.value, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(form.value)
+                            });
+                        } else {
+                            await fetch(API + '/products', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(form.value)
+                            });
+                        }
+                        await fetchData();
+                        showPopup.value = false;
+                    } catch (e) {
+                        alert('保存失败: ' + e.message);
+                    }
+                };
+                
+                const deleteProduct = async (id) => {
+                    if (!confirm('确定删除？')) return;
+                    try {
+                        await fetch(API + '/products/' + id, { method: 'DELETE' });
+                        await fetchData();
+                    } catch (e) {
+                        alert('删除失败: ' + e.message);
+                    }
+                };
+                
+                const imgError = (e) => {
+                    e.target.src = 'https://via.placeholder.com/80x80?text=无图';
+                };
+                
+                return { 
+                    products, orders, categories, stats, filteredProducts,
+                    showPopup, isEdit, loading, form, newCategory,
+                    filterTab, addCategory, deleteCategory, 
+                    editProduct, saveProduct, deleteProduct, imgError 
+                };
+            }
+        });
+        app.use(vant);
+        app.mount('#app');
+    </script>
+</body>
+</html>
